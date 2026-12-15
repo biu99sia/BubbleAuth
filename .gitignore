@@ -1,0 +1,20 @@
+# Build artifacts and IDE files
+bin/
+obj/
+.vs/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+TestResults/
+publish/
+
+# Workspace-local caches, logs, and internal task notes
+.local/
+task-notes/
+
+# Sensitive user vault and runtime files
+*.bauth
+*.bauth.bak
+*.bauth.tmp
+settings.json

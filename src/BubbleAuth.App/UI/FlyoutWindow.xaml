@@ -1,0 +1,16 @@
+<Window x:Class="BubbleAuth.App.UI.FlyoutWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="账号" Width="256" MaxHeight="360" SizeToContent="Height" WindowStyle="None" AllowsTransparency="True" Background="Transparent" ResizeMode="NoResize" Topmost="True" ShowInTaskbar="False" ShowActivated="False">
+  <Border Background="{StaticResource Glass}" BorderBrush="{StaticResource Edge}" BorderThickness="1" CornerRadius="12" Padding="8">
+    <Grid><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+      <DockPanel>
+        <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
+          <Button x:Name="AddBtn" Content="＋" ToolTip="添加账号" Click="AddClick" Padding="5,3"/>
+          <Button x:Name="LockBtn" Content="&#xE72E;" FontFamily="Segoe MDL2 Assets" ToolTip="立即锁定" Click="LockClick" Padding="5,3"/>
+          <Button x:Name="SettingsBtn" Content="&#xE713;" FontFamily="Segoe MDL2 Assets" ToolTip="设置" Click="SettingsClick" Padding="5,3"/>
+        </StackPanel>
+        <Grid><TextBox x:Name="Search" TextChanged="FilterChanged" AutomationProperties.Name="搜索账号"/><TextBlock x:Name="Placeholder" Text="搜索账号" IsHitTestVisible="False" Opacity=".55" Margin="8,0"/></Grid>
+      </DockPanel>
+      <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" MaxHeight="290"><StackPanel x:Name="List"/></ScrollViewer>
+      <TextBlock Grid.Row="2" x:Name="Status" Foreground="{StaticResource Accent}" FontSize="12" TextWrapping="Wrap"/>
+    </Grid>
+  </Border>
+</Window>

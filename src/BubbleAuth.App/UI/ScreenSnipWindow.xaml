@@ -1,0 +1,10 @@
+<Window x:Class="BubbleAuth.App.UI.ScreenSnipWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="框选二维码" WindowStyle="None" Topmost="True" ShowInTaskbar="False" ResizeMode="NoResize" Cursor="Cross" Background="#151A20">
+  <Grid ClipToBounds="True">
+    <Image x:Name="Desktop" Stretch="Fill" IsHitTestVisible="False"/>
+    <Border Background="#33000000"/>
+    <Canvas><Rectangle x:Name="Selection" Visibility="Collapsed" Stroke="#75DEC2" StrokeThickness="2" Fill="#3375DEC2"/></Canvas>
+    <Border HorizontalAlignment="Center" VerticalAlignment="Top" Background="#E7263039" CornerRadius="8" Padding="14,7" Margin="0,22">
+      <TextBlock x:Name="BannerText" Text="Drag to select QR code · Esc to cancel"/>
+    </Border>
+  </Grid>
+</Window>
