@@ -29,9 +29,15 @@ public partial class SettingsWindow : Window
         Mode.SelectionChanged += (_, _) => ModeFields();
         ModeFields();
         Host.LanguageChanged += OnHostLanguageChanged;
+        Host.CaptureProtectionChanged += OnCaptureProtectionChanged;
         ApplyLanguage();
         ready = true;
-        Closed += (_, _) => { ready = false; Host.LanguageChanged -= OnHostLanguageChanged; ClearPasswords(); BackupPassword.Clear(); BackupConfirm.Clear(); Pins.Children.Clear(); };
+        Closed += (_, _) => { ready = false; Host.LanguageChanged -= OnHostLanguageChanged; Host.CaptureProtectionChanged -= OnCaptureProtectionChanged; ClearPasswords(); BackupPassword.Clear(); BackupConfirm.Clear(); Pins.Children.Clear(); };
+    }
+
+    private void OnCaptureProtectionChanged()
+    {
+        if (ready) Capture.IsChecked = Host.Settings.CaptureProtectionEnabled;
     }
 
     private void OnHostLanguageChanged()
@@ -61,7 +67,7 @@ public partial class SettingsWindow : Window
             ResetBtn.Content = AppStrings.T("重置气泡到主屏", "Reset Bubble to Primary");
 
             Capture.Content = AppStrings.T("防截屏 / 防投屏保护", "Screen capture & screen-share protection");
-            CaptureHint.Text = AppStrings.T("请启用此选项，让支持的 Windows 捕获工具排除本应用窗口。", "Keep enabled so supported Windows capture tools exclude BubbleAuth windows.");
+            CaptureHint.Text = AppStrings.T("开启后，支持此功能的截屏、录屏和远程控制软件会隐藏本应用窗口。远程操作时请保持关闭。", "Supported capture tools hide BubbleAuth windows when this is on. Leave it off for remote desktop access.");
             SessionLock.Content = AppStrings.T("Windows 锁屏或会话断开时立即上锁", "Lock immediately on Windows lock screen or disconnect");
             Prompt.Content = AppStrings.T("启动时提示解锁", "Prompt unlock on launch");
             AutoStart.Content = AppStrings.T("登录 Windows 后自动启动", "Start automatically with Windows");
@@ -151,17 +157,12 @@ public partial class SettingsWindow : Window
         bool enabled = Capture.IsChecked == true;
         try
         {
-            foreach (Window w in Host.Windows) WindowCaptureProtection.Apply(w, enabled);
-            Host.Settings.CaptureProtectionEnabled = enabled;
-            Host.SaveSettings();
+            Host.SetCaptureProtection(enabled);
             Status.Text = AppStrings.T("窗口捕获保护已更新。", "Window capture protection updated.");
         }
-        catch (Exception ex)
+        catch
         {
-            Capture.IsChecked = Host.Settings.CaptureProtectionEnabled;
-            foreach (Window w in Host.Windows)
-                try { WindowCaptureProtection.Apply(w, Host.Settings.CaptureProtectionEnabled); } catch (System.ComponentModel.Win32Exception) { }
-            Status.Text = ex.Message;
+            Status.Text = AppStrings.T("无法更新窗口捕获保护。", "Could not update window capture protection.");
         }
     }
     private void SecurityChanged(object sender, RoutedEventArgs e)

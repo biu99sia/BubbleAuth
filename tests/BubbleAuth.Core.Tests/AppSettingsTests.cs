@@ -6,6 +6,12 @@ namespace BubbleAuth.Core.Tests;
 public class AppSettingsTests
 {
     [Fact]
+    public void CaptureProtectionDefaultsOffWhenMissingFromExistingSettings()
+    {
+        Assert.False(JsonSerializer.Deserialize<AppSettings>("{}")!.CaptureProtectionEnabled);
+    }
+
+    [Fact]
     public void EnforcesPinsOnAssignmentAndDeserialization()
     {
         Guid[] ids = Enumerable.Range(0, 5).Select(_ => Guid.NewGuid()).ToArray();
@@ -75,10 +81,10 @@ public class AppSettingsTests
             var defaults = store.Load();
             Assert.Equal((0.94, 150, 250, 15), (defaults.BubbleOpacity, defaults.HoverExpandDelayMs,
                 defaults.HoverCollapseGraceMs, defaults.ClipboardClearSeconds));
-            Assert.Equal((true, true, 0, false, true), (defaults.CaptureProtectionEnabled,
+            Assert.Equal((false, true, 0, false, true), (defaults.CaptureProtectionEnabled,
                 defaults.LockOnSessionSwitch, defaults.IdleAutoLockMinutes, defaults.AutoStartEnabled, defaults.PromptUnlockOnLaunch));
             var updated = new AppSettings { LastPhysicalX = -1440, LastPhysicalY = 200,
-                PinnedAccountIds = [Guid.NewGuid()], CaptureProtectionEnabled = false, IdleAutoLockMinutes = 10 };
+                PinnedAccountIds = [Guid.NewGuid()], CaptureProtectionEnabled = true, IdleAutoLockMinutes = 10 };
             store.Save(updated);
             var loaded = new AppSettingsStore(path).Load();
             Assert.Equal(JsonSerializer.Serialize(updated), JsonSerializer.Serialize(loaded));

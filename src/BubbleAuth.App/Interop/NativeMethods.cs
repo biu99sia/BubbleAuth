@@ -23,6 +23,7 @@ internal static unsafe class NativeMethods
     [DllImport("user32", SetLastError = true)] internal static extern bool GetWindowRect(nint hwnd, out Rect rect);
     [DllImport("user32", SetLastError = true)] internal static extern bool GetCursorPos(out Point point);
     [DllImport("user32", SetLastError = true)] internal static extern bool SetWindowDisplayAffinity(nint hwnd, uint affinity);
+    [DllImport("user32", SetLastError = true)] internal static extern bool GetWindowDisplayAffinity(nint hwnd, out uint affinity);
     [DllImport("user32")] internal static extern bool GetLastInputInfo(ref LastInput input);
     [DllImport("user32", EntryPoint = "GetWindowLongW")] internal static extern int GetWindowLong(nint hwnd, int index);
     [DllImport("user32", EntryPoint = "SetWindowLongW")] internal static extern int SetWindowLong(nint hwnd, int index, int value);

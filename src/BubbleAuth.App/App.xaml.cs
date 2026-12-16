@@ -29,12 +29,31 @@ public partial class App : Application
     internal int PasswordFailures { get; set; }
     internal long CooldownUntil { get; set; }
     internal event Action? LanguageChanged;
+    internal event Action? CaptureProtectionChanged;
     internal static string DataDirectory => Path.Combine(Environment.GetEnvironmentVariable("LOCALAPPDATA")
         ?? Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "BubbleAuth");
 
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+        DispatcherUnhandledException += (_, ex) =>
+        {
+            ex.Handled = true;
+            if (Exiting) return;
+            try
+            {
+                Directory.CreateDirectory(DataDirectory);
+                File.WriteAllText(Path.Combine(DataDirectory, "last-error.log"),
+                    $"[{DateTimeOffset.UtcNow:O}] {ErrorReport.Format(ex.Exception)}");
+            }
+            catch { }
+            try
+            {
+                MessageBox.Show(AppStrings.T("程序发生意外错误，即将退出。", "An unexpected error occurred. BubbleAuth will close.")
+                    + $" (0x{ex.Exception.HResult:X8})", "BubbleAuth");
+            }
+            finally { Quit(); }
+        };
         wake = new EventWaitHandle(false, EventResetMode.AutoReset, @"Local\BubbleAuth_WakeEvent");
         mutex = new Mutex(false, @"Local\BubbleAuth_SingleInstance_Mutex");
         try { ownsMutex = mutex.WaitOne(0); }
@@ -66,15 +85,45 @@ public partial class App : Application
 
     internal void Protect(Window w)
     {
-        w.SourceInitialized += (_, _) => WindowCaptureProtection.Apply(w, Settings.CaptureProtectionEnabled);
+        w.SourceInitialized += (_, _) => WindowCaptureProtection.TryApply(w, Settings.CaptureProtectionEnabled);
+    }
+
+    internal void SetCaptureProtection(bool enabled)
+    {
+        if (Exiting) return;
+        bool previous = Settings.CaptureProtectionEnabled;
+        try
+        {
+            foreach (Window w in Windows) WindowCaptureProtection.Apply(w, enabled);
+            Settings.CaptureProtectionEnabled = enabled;
+            store.Save(Settings);
+        }
+        catch
+        {
+            Settings.CaptureProtectionEnabled = previous;
+            foreach (Window w in Windows) WindowCaptureProtection.TryApply(w, previous);
+            throw;
+        }
+        finally
+        {
+            tray?.Refresh();
+            CaptureProtectionChanged?.Invoke();
+        }
+    }
+
+    private static void BringToFront(Window w)
+    {
+        if (w.WindowState == WindowState.Minimized) w.WindowState = WindowState.Normal;
+        w.Topmost = true;
+        w.Activate();
     }
 
     internal void Surface()
     {
         if (Exiting) return;
-        if (Dialog != null) { Dialog.Activate(); return; }
+        if (Dialog != null) { BringToFront(Dialog); return; }
         Bubble.Show();
-        Bubble.Activate();
+        BringToFront(Bubble);
         if (Vault.IsUnlocked) Bubble.OpenFlyout(); else Unlock(false);
     }
 
@@ -89,20 +138,20 @@ public partial class App : Application
 
     internal void Unlock(bool automatic)
     {
-        if (Dialog != null) { Dialog.Activate(); return; }
+        if (Dialog != null) { BringToFront(Dialog); return; }
         if (!Vault.IsUnlocked) ShowDialog(new UnlockWindow(automatic));
     }
 
     internal void Add(OtpAccount? edit = null)
     {
-        if (Dialog != null) { Dialog.Activate(); return; }
+        if (Dialog != null) { BringToFront(Dialog); return; }
         if (!Vault.IsUnlocked) Unlock(false);
         if (Vault.IsUnlocked) ShowDialog(new AddAccountWindow(edit));
     }
 
     internal void ShowSettings()
     {
-        if (Dialog != null) { Dialog.Activate(); return; }
+        if (Dialog != null) { BringToFront(Dialog); return; }
         if (!Vault.IsUnlocked) Unlock(false);
         if (Vault.IsUnlocked) ShowDialog(new SettingsWindow());
     }
@@ -111,7 +160,7 @@ public partial class App : Application
     {
         Vault.Lock();
         ClipboardService.ClearIfMatching();
-        Bubble.HideFlyout();
+        Bubble?.HideFlyout();
         foreach (var w in Windows.Cast<Window>().Where(w => w != Bubble).Reverse().ToArray())
             if (Windows.Cast<Window>().Contains(w)) w.Close();
         Refresh();
@@ -119,7 +168,7 @@ public partial class App : Application
 
     internal void Refresh()
     {
-        Bubble.Refresh();
+        Bubble?.Refresh();
         tray?.Refresh();
     }
 
@@ -174,9 +223,12 @@ public partial class App : Application
 
     internal void Quit()
     {
+        if (Exiting) return;
         Exiting = true;
-        if (Vault != null) Lock();
-        Shutdown();
+        try { if (Vault != null) Lock(); }
+        catch { /* A failing window must not prevent vault disposal or shutdown. */ }
+        try { Cleanup(); }
+        finally { Shutdown(); }
     }
 
     private void Cleanup()

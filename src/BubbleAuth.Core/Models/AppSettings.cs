@@ -37,7 +37,7 @@ public sealed class AppSettings
         get => clipboardClearSeconds;
         set => clipboardClearSeconds = Math.Clamp(value, 1, 3600);
     }
-    public bool CaptureProtectionEnabled { get; set; } = true;
+    public bool CaptureProtectionEnabled { get; set; }
     public bool LockOnSessionSwitch { get; set; } = true;
     public int IdleAutoLockMinutes
     {

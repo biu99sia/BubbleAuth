@@ -54,7 +54,9 @@ Push approvals, Steam Guard codes, FIDO2 passkeys and counter-based HOTP are uns
 
 BubbleAuth generates codes locally without network requests, telemetry or cloud accounts. The vault uses AES-256-GCM. Custom passwords use PBKDF2-HMAC-SHA256 with 600,000 iterations. Windows and hybrid modes also allow access through a DPAPI-protected key tied to the current Windows user.
 
-Screen capture protection is enabled by default and depends on support from the capture tool. See [SECURITY.md](SECURITY.md) for the limits of Windows authentication, the threat model and private vulnerability reporting.
+Screen capture protection is **off by default** for remote desktop access. Upgrades keep your saved choice. To hide BubbleAuth windows from supported capture tools, enable protection in **Settings → Security & Lock**. If the windows disappear during a remote session, right-click the system tray icon and turn off **Screen-Capture Protection**. This works even while the vault is locked.
+
+See [SECURITY.md](SECURITY.md) for the limits of Windows authentication, the threat model and private vulnerability reporting.
 
 ## Build from Source
 

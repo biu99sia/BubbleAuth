@@ -12,6 +12,7 @@ internal sealed class TrayIconManager : IDisposable
     private readonly Forms.NotifyIcon tray;
     private readonly Forms.ContextMenuStrip menu = new();
     private readonly Forms.ToolStripItem toggle, resetItem, addItem, settingsItem, languageItem, exitItem;
+    private readonly Forms.ToolStripMenuItem captureItem;
     private readonly Icon locked = Draw(true), unlocked = Draw(false);
 
     internal TrayIconManager(App app)
@@ -21,6 +22,13 @@ internal sealed class TrayIconManager : IDisposable
         resetItem = menu.Items.Add("", null, (_, _) => app.Bubble.ResetPosition());
         addItem = menu.Items.Add("", null, (_, _) => app.Add());
         settingsItem = menu.Items.Add("", null, (_, _) => app.ShowSettings());
+        captureItem = new Forms.ToolStripMenuItem();
+        captureItem.Click += (_, _) =>
+        {
+            try { app.SetCaptureProtection(!app.Settings.CaptureProtectionEnabled); }
+            catch { MessageBox.Show(AppStrings.T("无法更新窗口捕获保护。", "Could not update window capture protection."), "BubbleAuth"); }
+        };
+        menu.Items.Add(captureItem);
         languageItem = menu.Items.Add("", null, (_, _) => app.SetLanguage(AppStrings.IsEnglish ? "zh" : "en"));
         exitItem = menu.Items.Add("", null, (_, _) => app.Quit());
         tray = new() { ContextMenuStrip = menu, Text = "BubbleAuth" };
@@ -35,6 +43,8 @@ internal sealed class TrayIconManager : IDisposable
         resetItem.Text = AppStrings.T("将气泡拉回主屏", "Reset Bubble Position");
         addItem.Text = AppStrings.T("添加账号", "Add Account");
         settingsItem.Text = AppStrings.T("设置", "Settings");
+        captureItem.Text = AppStrings.T("防截屏 / 防投屏保护", "Screen-Capture Protection");
+        captureItem.Checked = app.Settings.CaptureProtectionEnabled;
         languageItem.Text = AppStrings.IsEnglish ? "语言: 中文" : "Language: English";
         exitItem.Text = AppStrings.T("退出", "Exit");
     }
