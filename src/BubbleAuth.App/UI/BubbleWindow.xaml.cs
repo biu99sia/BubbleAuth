@@ -27,10 +27,11 @@ public partial class BubbleWindow : Window
         Host.Protect(this);
         SourceInitialized += (_, _) => MultiMonitorHelper.ToolWindow(this);
         LocationChanged += (_, _) => { if (flyout?.IsLoaded == true) MultiMonitorHelper.PlaceFlyout(this, flyout); };
+        SizeChanged += (_, _) => { if (IsLoaded && IsVisible && start == null) PositionAfterLayout(); };
         Loaded += (_, _) =>
         {
             Restore();
-            Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () => { if (IsVisible && start == null) ClampCurrent(); });
+            Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () => { if (IsVisible && start == null) PositionAfterLayout(); });
             animation.Start();
         };
         Closed += (_, _) => { animation.Stop(); expand.Stop(); collapse.Stop(); };
@@ -87,7 +88,7 @@ public partial class BubbleWindow : Window
         Menu(AppStrings.T("设置", "Settings"), Host.ShowSettings);
         Menu(AppStrings.T("重置位置到主屏", "Reset Position to Primary"), ResetPosition);
         Menu(AppStrings.T("退出", "Exit"), Host.Quit);
-        if (IsLoaded && start == null) { UpdateLayout(); ClampCurrent(); }
+        if (IsLoaded && start == null) { UpdateLayout(); PositionAfterLayout(); }
         flyout?.Refresh();
     }
 
@@ -131,13 +132,24 @@ public partial class BubbleWindow : Window
         else OpenFlyout();
         e.Handled = true;
     }
+    private void PositionAfterLayout()
+    {
+        if (Host.Settings.LastPhysicalX == null && Host.Settings.LastPhysicalY == null) Restore();
+        else ClampCurrent();
+    }
     private void ClampCurrent()
     {
         var b = MultiMonitorHelper.Bounds(this);
         MultiMonitorHelper.Clamp(this, b.X, b.Y);
     }
     private void Restore() => MultiMonitorHelper.Clamp(this, Host.Settings.LastPhysicalX, Host.Settings.LastPhysicalY);
-    internal void ResetPosition() { MultiMonitorHelper.Clamp(this, null, null); SavePosition(); }
+    internal void ResetPosition()
+    {
+        Host.Settings.LastPhysicalX = null;
+        Host.Settings.LastPhysicalY = null;
+        Restore();
+        Host.SaveSettings();
+    }
     private void SavePosition()
     {
         var b = MultiMonitorHelper.Bounds(this);

@@ -54,9 +54,13 @@ internal static class MultiMonitorHelper
         var primaryMonitor = monitors.FirstOrDefault(m => m.Primary) ?? monitors[0];
         var primary = primaryMonitor.Work;
         var size = Bounds(window);
+        if (size.Width <= 0 || size.Height <= 0) return;
         double scale = primaryMonitor.Scale;
-        var target = size with { X = x ?? primary.X + primary.Width - size.Width - (int)Math.Round(32 * scale),
-            Y = y ?? primary.Y + (int)Math.Round(80 * scale) };
+        var defaultPos = x == null || y == null
+            ? BubblePlacementCalculator.CalculateDefaultBubblePosition(
+                new(size.Width, size.Height), primary, (int)Math.Round(24 * scale), (int)Math.Round(20 * scale))
+            : default;
+        var target = size with { X = x ?? defaultPos.X, Y = y ?? defaultPos.Y };
         var placement = BubblePlacementCalculator.ClampBubbleToMonitors(target, monitors.Select(m => m.Work).ToArray(), primary);
         Move(window, placement.X, placement.Y);
     }

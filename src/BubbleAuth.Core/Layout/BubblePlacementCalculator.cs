@@ -44,6 +44,17 @@ public static class BubblePlacementCalculator
         return ClampPoint(x, y, flyoutSize, area);
     }
 
+    /// <summary>Calculates the default bottom-right primary work-area position for a bubble.</summary>
+    public static PixelPoint CalculateDefaultBubblePosition(PixelSize bubbleSize, PixelRect primaryWorkArea,
+        int rightMarginPx, int bottomMarginPx)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(rightMarginPx);
+        ArgumentOutOfRangeException.ThrowIfNegative(bottomMarginPx);
+        long x = primaryWorkArea.Right - bubbleSize.Width - rightMarginPx;
+        long y = primaryWorkArea.Bottom - bubbleSize.Height - bottomMarginPx;
+        return ClampPoint(x, y, bubbleSize, primaryWorkArea);
+    }
+
     private static PixelPoint ClampPoint(long x, long y, PixelSize size, PixelRect area)
     {
         if (size.Width <= 0 || size.Height <= 0 || size.Width > area.Width || size.Height > area.Height)
