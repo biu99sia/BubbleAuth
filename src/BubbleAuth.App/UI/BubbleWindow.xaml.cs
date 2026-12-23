@@ -127,7 +127,7 @@ public partial class BubbleWindow : Window
         if (dx * dx + dy * dy > 16) { dragged = true; MultiMonitorHelper.Move(this, origin.X + (int)dx, origin.Y + (int)dy); }
         ReleaseMouseCapture();
         if (dragged) { ClampCurrent(); SavePosition(); }
-        else if (!Host.Vault.IsUnlocked) Host.Unlock(false);
+        else if (!Host.Vault.IsUnlocked) Host.Unlock();
         else if (row != null) row.Copy();
         else OpenFlyout();
         e.Handled = true;

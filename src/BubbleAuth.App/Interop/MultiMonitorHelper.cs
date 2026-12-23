@@ -11,6 +11,7 @@ internal static class MultiMonitorHelper
 {
     internal sealed record Monitor(nint Handle, PixelRect Bounds, PixelRect Work, bool Primary, double Scale);
     internal static nint Handle(Window window) => new WindowInteropHelper(window).Handle;
+    internal static nint EnsureHandle(Window window) => new WindowInteropHelper(window).EnsureHandle();
     private static PixelRect Pixels(Rect rect) => new(rect.Left, rect.Top, rect.Right - rect.Left, rect.Bottom - rect.Top);
 
     internal static List<Monitor> Monitors(bool allowEmpty = false)

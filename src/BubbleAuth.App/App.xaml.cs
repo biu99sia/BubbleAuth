@@ -14,7 +14,8 @@ public partial class App : Application
 {
     internal static App Instance => (App)Current;
     private Mutex? mutex;
-    private bool ownsMutex, cleaned;
+    private bool ownsMutex, cleaned, unlocking;
+    private int lockGeneration;
     private EventWaitHandle? wake;
     private RegisteredWaitHandle? wait;
     private TrayIconManager? tray;
@@ -80,7 +81,7 @@ public partial class App : Application
         {
             if (!Dispatcher.HasShutdownStarted) Dispatcher.BeginInvoke(() => Surface());
         }, null, Timeout.Infinite, false);
-        if (!Vault.VaultExists || Settings.PromptUnlockOnLaunch) Dispatcher.BeginInvoke(() => Unlock(true));
+        if (!Vault.VaultExists || Settings.PromptUnlockOnLaunch) Dispatcher.BeginInvoke(Unlock);
     }
 
     internal void Protect(Window w)
@@ -122,9 +123,10 @@ public partial class App : Application
     {
         if (Exiting) return;
         if (Dialog != null) { BringToFront(Dialog); return; }
+        if (unlocking) return;
         Bubble.Show();
         BringToFront(Bubble);
-        if (Vault.IsUnlocked) Bubble.OpenFlyout(); else Unlock(false);
+        if (Vault.IsUnlocked) Bubble.OpenFlyout(); else Unlock();
     }
 
     private void ShowDialog(Window window)
@@ -136,28 +138,73 @@ public partial class App : Application
         finally { Dialog = null; if (!Exiting) Refresh(); }
     }
 
-    internal void Unlock(bool automatic)
+    private static async void ObserveOnDispatcher(Task task) => await task;
+
+    internal void Unlock() => ObserveOnDispatcher(UnlockCoreAsync());
+
+    private async Task UnlockCoreAsync()
     {
+        if (Exiting) return;
         if (Dialog != null) { BringToFront(Dialog); return; }
-        if (!Vault.IsUnlocked) ShowDialog(new UnlockWindow(automatic));
+        if (unlocking || Vault.IsUnlocked) return;
+
+        bool directWindowsOnly = false;
+        if (Vault.VaultExists)
+        {
+            try { directWindowsOnly = Vault.AuthMode == VaultAuthMode.WindowsAuth; }
+            catch { directWindowsOnly = false; }
+        }
+
+        if (!directWindowsOnly)
+        {
+            ShowDialog(new UnlockWindow());
+            return;
+        }
+
+        Bubble.HideFlyout();
+        Bubble.Show();
+        BringToFront(Bubble);
+        nint ownerHwnd = MultiMonitorHelper.EnsureHandle(Bubble);
+        int generation = lockGeneration;
+        unlocking = true;
+        try
+        {
+            bool ok = await WindowsAuthService.VerifyUserAsync(ownerHwnd,
+                AppStrings.T("请验证身份以访问 BubbleAuth 保险库", "Verify your identity to access BubbleAuth"));
+            if (Exiting || generation != lockGeneration || Vault.IsUnlocked || !ok) return;
+            Vault.UnlockWithDpapi();
+            PasswordFailures = 0;
+            CooldownUntil = 0;
+        }
+        catch (Exception ex)
+        {
+            if (!Exiting)
+                MessageBox.Show(Bubble, AppStrings.T("无法完成验证。", "Verification failed. ") + ex.Message, "BubbleAuth");
+        }
+        finally
+        {
+            unlocking = false;
+            if (!Exiting) Refresh();
+        }
     }
 
-    internal void Add(OtpAccount? edit = null)
-    {
-        if (Dialog != null) { BringToFront(Dialog); return; }
-        if (!Vault.IsUnlocked) Unlock(false);
-        if (Vault.IsUnlocked) ShowDialog(new AddAccountWindow(edit));
-    }
+    internal void Add(OtpAccount? edit = null) => ObserveOnDispatcher(OpenAfterUnlockAsync(() => new AddAccountWindow(edit)));
 
-    internal void ShowSettings()
+    internal void ShowSettings() => ObserveOnDispatcher(OpenAfterUnlockAsync(() => new SettingsWindow()));
+
+    private async Task OpenAfterUnlockAsync(Func<Window> createDialog)
     {
+        if (Exiting) return;
         if (Dialog != null) { BringToFront(Dialog); return; }
-        if (!Vault.IsUnlocked) Unlock(false);
-        if (Vault.IsUnlocked) ShowDialog(new SettingsWindow());
+        if (unlocking) return;
+        if (!Vault.IsUnlocked) await UnlockCoreAsync();
+        if (!Exiting && Dialog == null && !unlocking && Vault.IsUnlocked)
+            ShowDialog(createDialog());
     }
 
     internal void Lock()
     {
+        lockGeneration++;
         Vault.Lock();
         ClipboardService.ClearIfMatching();
         Bubble?.HideFlyout();

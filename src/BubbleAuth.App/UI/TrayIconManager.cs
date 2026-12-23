@@ -18,7 +18,7 @@ internal sealed class TrayIconManager : IDisposable
     internal TrayIconManager(App app)
     {
         this.app = app;
-        toggle = menu.Items.Add("", null, (_, _) => { if (app.Vault.IsUnlocked) app.Lock(); else app.Unlock(false); });
+        toggle = menu.Items.Add("", null, (_, _) => { if (app.Vault.IsUnlocked) app.Lock(); else app.Unlock(); });
         resetItem = menu.Items.Add("", null, (_, _) => app.Bubble.ResetPosition());
         addItem = menu.Items.Add("", null, (_, _) => app.Add());
         settingsItem = menu.Items.Add("", null, (_, _) => app.ShowSettings());

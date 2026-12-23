@@ -72,7 +72,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "Framework-dependent publish failed" }
           Compress-Archive -Path "$fdDir/*" -DestinationPath "$artifactsDir/BubbleAuth-$tag-win-x64-framework-dependent.zip"
 
-          dotnet publish src/BubbleAuth.App/BubbleAuth.App.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o $standaloneDir
+          dotnet publish src/BubbleAuth.App/BubbleAuth.App.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:EnableCompressionInSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=None -o $standaloneDir
           if ($LASTEXITCODE -ne 0) { throw "Standalone publish failed" }
           Copy-Item (Join-Path $standaloneDir "BubbleAuth.exe") "$artifactsDir/BubbleAuth-$tag-win-x64-standalone.exe" -Force
 

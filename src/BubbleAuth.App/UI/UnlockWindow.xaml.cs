@@ -17,7 +17,7 @@ public partial class UnlockWindow : Window
     private VaultAuthMode Mode => !setup ? savedMode : WindowsOnly.IsChecked == true ? VaultAuthMode.WindowsAuth :
         Custom.IsChecked == true ? VaultAuthMode.CustomPassword : VaultAuthMode.CustomPasswordWithWindowsHello;
 
-    internal UnlockWindow(bool automatic)
+    internal UnlockWindow()
     {
         InitializeComponent();
         Host.Protect(this);
@@ -37,7 +37,7 @@ public partial class UnlockWindow : Window
                 if (!setup) savedMode = Host.Vault.AuthMode;
                 LayoutMode();
                 cooldown.Start();
-                if (automatic && !setup && Mode != VaultAuthMode.CustomPassword) await Authenticate(true);
+                if (!setup && Mode != VaultAuthMode.CustomPassword) await Authenticate(true);
             }
             catch (Exception ex) { Status.Text = ex.Message; Submit.IsEnabled = Verify.IsEnabled = false; }
         };
@@ -119,6 +119,19 @@ public partial class UnlockWindow : Window
             if (++Host.PasswordFailures >= 5) { Host.PasswordFailures = 0; Host.CooldownUntil = Environment.TickCount64 + 15000; }
         }
         catch (Exception ex) { if (!closed) { cooldownShown = false; Status.Text = AppStrings.T("无法完成验证。", "Verification failed. ") + ex.Message; } }
-        finally { busy = false; if (!closed) { IsEnabled = true; UpdateCooldown(); } }
+        finally
+        {
+            busy = false;
+            if (!closed)
+            {
+                IsEnabled = true;
+                UpdateCooldown();
+                if (!Host.Vault.IsUnlocked && Mode != VaultAuthMode.WindowsAuth)
+                {
+                    Activate();
+                    Password.Focus();
+                }
+            }
+        }
     }
 }
